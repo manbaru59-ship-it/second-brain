@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#060a14">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://second-brain-notes-m8x4.manbaru59.chatgpt.site; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Second Brain</title>
 <style>
 *{box-sizing:border-box}html{color-scheme:dark;background:#060a14;color:#f0f6ff;font:100%/1.6 system-ui,-apple-system,'Hiragino Sans','Yu Gothic',sans-serif}body,h1,p{margin:0}body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 36%,#102544 0,transparent 58%),#060a14}body:before{content:'';z-index:0;position:fixed;inset:0;background:radial-gradient(#96dcff20 1px,transparent 1.3px) center/25px 25px;mask-image:radial-gradient(ellipse,#000,transparent 90%);pointer-events:none}main{isolation:isolate;position:relative;width:min(100% - 32px,392px);margin-block:32px;padding:30px clamp(22px,6vw,38px) 38px;text-align:center;background:linear-gradient(165deg,#101f35f5,#0a1221 65%);border:1px solid #273c57;border-radius:23px;box-shadow:0 27px 85px #0005,inset 0 1px #ffffff07}.mark{display:block;width:min(100%,252px);height:auto;margin:0 auto 8px;background:radial-gradient(ellipse closest-side,#2d98ff21,transparent)}h1{font-size:clamp(1.86rem,7vw,2.25rem);line-height:1.22;font-weight:680;letter-spacing:-.038em}p{margin:10px 0 30px;color:#adbed5;font-size:1rem;letter-spacing:.025em}a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 10px;border-radius:11px;font-weight:700;text-decoration:none;color:#052131;background:#68e5fa;box-shadow:0 6px 22px #47dffc13}a:focus-visible{outline:3px solid #eefaff;outline-offset:5px}a:hover{background:#95efff}a:active{background:#57cade}iframe{position:fixed;inset:0;display:block;border:0;width:100%;height:100%;background:#060a14;z-index:1}iframe[hidden]{display:block;visibility:hidden;pointer-events:none}body.open{overflow:hidden}body.open main{display:none}@media(max-height:500px){main{margin:14px auto;padding-block:18px}.mark{width:142px}p{margin:6px auto 16px}}
@@ -29,22 +29,56 @@
 </main>
 <script>
 (()=>{
+ 'use strict';
  const home='https://manbaru59-ship-it.github.io/second-brain/',site='https://second-brain-notes-m8x4.manbaru59.chatgpt.site';
  if(self!==top||location.origin+location.pathname!==home)return;
- const link=document.getElementById('login');
- if(location.href!==home+'#open'){link.href=site+'/pages/login';return}
- document.getElementById('status').textContent='本人専用の画面を開いています…';
- link.querySelector('span').textContent='直接開く';
- const frame=document.createElement('iframe');
- frame.hidden=true;frame.title='Second Brain';frame.referrerPolicy='no-referrer-when-downgrade';
- const fallback=setTimeout(()=>location.replace(site+'/'),6800);
- function ready(e){
-  if(e.origin!==site||e.source!==frame.contentWindow||e.data!=='second-brain:ready')return;
-  clearTimeout(fallback);window.removeEventListener('message',ready);
-  document.body.classList.add('open');frame.hidden=false;
+ const link=document.getElementById('login'),status=document.getElementById('status');
+ link.href=site+'/pages/login';
+ const match=/^#desk-([0-9a-f-]{36})$/.exec(location.hash);
+ const source=window.opener;
+ if(location.hash||location.search)history.replaceState(null,'',location.pathname);
+ if(!match||!source)return;
+ const pipe=new MessageChannel(),chan=pipe.port1;
+ let view=null,wait=0,clock=0,ended=false,mounted=false;
+ function end(){
+  if(ended)return;
+  ended=true;clearInterval(clock);clearTimeout(wait);chan.postMessage('stop');chan.close();
+  view?.remove();view=null;document.body.classList.remove('open');
+  status.textContent='接続が終了しました。';link.querySelector('span').textContent='もう一度ログイン';
  }
- window.addEventListener('message',ready);
- frame.src=site+'/pages/';document.body.append(frame);
+ function loading(){
+  document.body.classList.remove('open');clearTimeout(wait);
+  status.textContent='本人専用の画面を開いています…';link.href=site+'/';link.querySelector('span').textContent='直接開く';
+  wait=setTimeout(()=>{end();status.textContent='このブラウザでは直接開いてください。';link.querySelector('span').textContent='直接開く'},22000);
+ }
+ function boot(){
+  const pair=new MessageChannel(),port=pair.port1;
+  port.onmessage=e=>{
+   if(typeof e.data?.html!=='string')return;
+   port.onmessage=null;
+   document.open();window.__viewPort=port;document.write(e.data.html);document.close();
+  };
+  parent.postMessage('mounted','https://manbaru59-ship-it.github.io',[pair.port2]);
+ }
+ window.addEventListener('message',e=>{
+  if(ended||mounted||!view||e.source!==view.contentWindow||e.origin!=='null'||e.data!=='mounted'||e.ports.length!==1)return;
+  mounted=true;chan.postMessage('mount',[e.ports[0]]);
+ });
+ chan.onmessage=e=>{
+  if(ended)return;
+  if(e.data==='stop'){end();return}
+  if(e.data==='view'){
+   loading();view?.remove();mounted=false;view=document.createElement('iframe');
+   view.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals');
+   view.title='Second Brain';view.hidden=true;view.referrerPolicy='no-referrer';
+   view.srcdoc='<!doctype html><html><head><meta charset="utf-8"></head><body><script>('+boot.toString()+')()<'+ '/script></body></html>';
+   document.body.append(view);
+  }
+  if(e.data==='show'&&mounted&&view){clearTimeout(wait);document.body.classList.add('open');view.hidden=false;view.focus()}
+ };
+ window.addEventListener('pagehide',end,{once:true});
+ clock=setInterval(()=>{if(source.closed)end()},2500);
+ loading();source.postMessage(match[1],site,[pipe.port2]);window.opener=null;
 })();
 </script>
 </body>
