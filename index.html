@@ -44,12 +44,12 @@
   if(ended)return;
   ended=true;clearInterval(clock);clearTimeout(wait);chan.postMessage('stop');chan.close();
   view?.remove();view=null;document.body.classList.remove('open');
-  status.textContent='接続が終了しました。';link.querySelector('span').textContent='もう一度ログイン';
+  status.textContent='接続が終了しました。';link.href=site+'/pages/login';link.querySelector('span').textContent='もう一度ログイン';
  }
  function loading(){
   document.body.classList.remove('open');clearTimeout(wait);
   status.textContent='本人専用の画面を開いています…';link.href=site+'/';link.querySelector('span').textContent='直接開く';
-  wait=setTimeout(()=>{end();status.textContent='このブラウザでは直接開いてください。';link.querySelector('span').textContent='直接開く'},22000);
+  wait=setTimeout(()=>{end();link.href=site+'/';status.textContent='このブラウザでは直接開いてください。';link.querySelector('span').textContent='直接開く'},22000);
  }
  function boot(){
   const pair=new MessageChannel(),port=pair.port1;
