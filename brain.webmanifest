@@ -1,0 +1,33 @@
+{
+  "name": "Second Brain",
+  "short_name": "Second Brain",
+  "lang": "ja",
+  "description": "記憶マップから、自分の記録・問い・週報を開く。",
+  "id": "./independent.html",
+  "start_url": "./independent.html",
+  "scope": "./independent.html",
+  "display": "standalone",
+  "theme_color": "#080f1d",
+  "background_color": "#090f1d",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./brain-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brain-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brain-adaptive.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
