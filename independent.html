@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-3LBA7HtrQbjoNAD9s60xBxL0SeP3F6qiIY8i1XfDgtc=' 'sha256-wUimIxD6KkZOq9Dk/J7rXwBZxW2lnr2Bai1ceQ0NGVY=' 'sha256-wevc9kRWeEMQm+w5cVfGJNYwCvLjNvX3yXe0WIH7uTA=' 'sha256-SQYhqO2UPtB8ko9QyxB/jQEdQgGwA2uT7NGI2wWpIQY=' 'sha256-K5zDseeC49xbjhLTWK4aNsHm53hs8KpaM8tpQeg8UIQ='; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-nFXQjYYqXlkGX9egSksCn+lzP+PxGgzSN3+bqfqQiFY=' 'sha256-wUimIxD6KkZOq9Dk/J7rXwBZxW2lnr2Bai1ceQ0NGVY=' 'sha256-wevc9kRWeEMQm+w5cVfGJNYwCvLjNvX3yXe0WIH7uTA=' 'sha256-SQYhqO2UPtB8ko9QyxB/jQEdQgGwA2uT7NGI2wWpIQY=' 'sha256-K5zDseeC49xbjhLTWK4aNsHm53hs8KpaM8tpQeg8UIQ='; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -42,7 +42,13 @@ p,li{line-height:1.85;color:#b7c9de;font-size:14px;overflow-wrap:anywhere}
 .gate{padding:clamp(24px,3vw,37px)}
 h2{font-size:24px;line-height:1.5;font-weight:680}
 .gate h2{margin:10px 0}
-#unlock{margin-top:24px;display:grid;gap:11px}
+#pcHint{background:#102d37;border:1px solid #28515a;border-radius:12px;margin:11px 0 15px;padding:12px 14px;line-height:1.6;font-size:13px;color:var(--aqua)}
+#pcHint p{font-size:13px;line-height:1.65;color:#deeeee;margin-top:3px}
+#guide{margin-top:6px;padding-top:0;border:0}
+#guide summary{font-size:13px;color:var(--blue)}
+#guide[open]{border-bottom:1px solid var(--line);padding-bottom:12px}
+#unlock{margin-top:14px;display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
+#saved{width:100%;min-width:0;text-overflow:ellipsis}
 .pick{position:relative;overflow:hidden;cursor:pointer;gap:14px;padding:15px 16px;background:#0c1625;border:1px solid #30445c;border-radius:13px}
 .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .pick span{display:block}
@@ -140,8 +146,20 @@ pre{white-space:pre-wrap;word-break:break-word;color:#bccfe3;font-size:12px}
   </div>
   <div class="gate">
    <div class="kicker"><i></i> PRIVATE VAULT</div>
-   <h2>保管庫を開く</h2>
-   <p id="explain">記録はこの端末で開きます。<br>鍵も記録も外部に送信しません。</p>
+   <h2 id="gateTitle">保管庫を開く</h2>
+   <div id="pcHint" hidden>
+    <b>設定済みのWindows PCで使う</b>
+    <p>デスクトップの「Second Brain」をダブルクリックすると、ファイルを選ばずに記憶マップが開きます。</p>
+   </div>
+   <p id="explain" aria-live="polite">このブラウザで初めて開くときは、暗号化ファイルと端末鍵を選びます。</p>
+   <details id="guide"><summary>ファイルが手元にないとき</summary>
+    <ol>
+     <li>設定済みのPCで「Second Brain」を開きます。ショートカットがない場合は、独立版フォルダーの「独立版を開く.cmd」をダブルクリックします。PCで使う場合はここまでです。</li>
+     <li>スマホなどに移すときは、PC版の「保管庫」→「ほかの端末で開く」→「端末鍵を書き出す」で鍵を保存し、安全な場所に移します。</li>
+     <li>「保管庫」→「暗号ファイルを書き出す」で最新の記録を保存します。鍵と記録は別々に移し、この画面でそれぞれ選びます。</li>
+    </ol>
+    <p>端末鍵はGitHubやチャットに置かないでください。この画面は鍵や記録を外部に送信しません。端末間の同期は手動です。</p>
+   </details>
    <form id="unlock">
     <select hidden id="saved" aria-label="ブラウザの暗号保管庫"></select>
     <label class="pick" id="vaultField">
@@ -156,14 +174,6 @@ pre{white-space:pre-wrap;word-break:break-word;color:#bccfe3;font-size:12px}
    </form>
    <p id="lockedMsg" role="status" aria-live="polite"></p>
    <button id="demo" class="subtle" type="button">見本の記録で試す</button>
-   <details id="guide"><summary>初めて使うとき</summary>
-    <ol>
-     <li>本人用のPCで独立版を起動し、上部の「保管庫」を開きます。</li>
-     <li>暗号ファイルと端末鍵を別々に保管して、使う端末に安全に移します。端末鍵をGitHubやチャットに置かないでください。</li>
-     <li>2つのファイルを選びます。次回は同じブラウザなら端末鍵だけで開けます。</li>
-    </ol>
-    <p>このブラウザには暗号化した記録を保存します。別の端末には自動で反映されません。大切な更新後は「保管庫」から書き出してください。</p>
-   </details>
    <noscript>利用するにはJavaScriptを有効にしてください。</noscript>
   </div>
 </section>
@@ -2908,6 +2918,14 @@ async function start(){
  let core,session,mode='',current='/',frame,port,pending,timer,activity=0,loading=false,available=true,closing=false;
  let keyCopy=null,epoch=0,busy=0;
  const local=desktopAdapter();
+ const restart='デスクトップの「Second Brain」または「独立版を開く.cmd」をダブルクリックしてください。';
+ if(local?.expired){
+  for(const id of ['guide','unlock','demo','offline','credits'])show(id,false);
+  txt('gateTitle','PC版を開き直す');
+  txt('explain','PC版のアドレスは起動するたびに変わります。'+restart);
+  document.title='PC版を開き直す ｜ Second Brain';
+  return;
+ }
  function stamp(time){return new Date(time).toLocaleString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'})}
  function status(message){txt('notice',message);show('notice',!!message)}
  function pulse(){activity=Date.now()}
@@ -2917,6 +2935,17 @@ async function start(){
   txt('keyName',k?'端末鍵を選択済み':'.sbkey を選択');
   $('vaultField').classList.toggle('ready',!!v);$('keyField').classList.toggle('ready',!!k);
   $('open').disabled=loading||!(k&&(v||stored))||!available;
+  if(!local&&available){
+   let tip='このブラウザで初めて開くときは、暗号化ファイルと端末鍵を選びます。';
+   if(k&&k.size!==32)tip='端末鍵には、PC版で書き出した .sbkey ファイルを選んでください。';
+   else if(k&&(v||stored))tip='準備ができました。「この端末で開く」を押してください。';
+   else if(k)tip='次に、同じ保管庫の暗号化ファイル（.sbpack）を選びます。';
+   else if(v)tip='次に、同じ保管庫の端末鍵（.sbkey）を選びます。';
+   else if(stored)tip='このブラウザに保存済みです。端末鍵（.sbkey）だけで開けます。';
+   txt('explain',tip);
+   show('pcHint',!v&&!k&&!stored);
+   if(k&&k.size!==32)$('open').disabled=true;
+  }
  }
  function enterBusy(v){
   loading=v;
@@ -2963,7 +2992,7 @@ async function start(){
   if(local)local.close();
   document.title='Second Brain ｜ ロック中';
   show('work',false);show('entry');
-  txt('lockedMsg',local?'ロックしました。PCで［独立版を開く］をもう一度起動してください。':'保管庫をロックしました。');
+  txt('lockedMsg',local?restart:'保管庫をロックしました。');
   if(local){show('unlock',false);show('demo',false);show('guide',false);show('offline',false);txt('explain','この保管庫は閉じています。')}
   else location.reload();
  }
@@ -3068,7 +3097,7 @@ async function start(){
    }
   }catch{
    if(keyCopy){keyCopy.fill(0);keyCopy=null}
-   txt('lockedMsg',type==='demo'?'見本を初期化できません。最新版のブラウザで開いてください。':type==='pc'?'保管庫を開けませんでした。PCで起動し直してください。':'暗号ファイルと端末鍵の組み合わせ、ブラウザの保存設定、空き容量を確認してください。');
+   txt('lockedMsg',type==='demo'?'見本を初期化できません。最新版のブラウザで開いてください。':type==='pc'?'保管庫を開けませんでした。'+restart:'暗号ファイルと端末鍵の組み合わせ、ブラウザの保存設定、空き容量を確認してください。');
   }finally{enterBusy(false)}
  }
  function saveFile(value,name){
@@ -3212,6 +3241,7 @@ async function start(){
   txt('explain','Windowsで保護された保管庫を開いています。');
   await unlock('pc');
  }else{
+  show('pcHint');
   if(location.protocol==='file:')show('offline',false);
   else if(/\.html$/i.test(location.pathname))$('offline').href=location.pathname;
   await catalog();
