@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-PjNIcjkfHuylDaclQye5LMcGiI7ORRkpEpSLhqrvSpE=' 'sha256-9iqCuvhIN+9jCMhbft8Ue7JV8KuPmK3BJFfFnpiytl4=' 'sha256-LU1FqSk1wseIzS35DcusUeSqpurw0gWoCri4JzbQiug=' 'sha256-NZRNbPgFPMFrAIWs/uuKFAk6xU+G/ZeoDXz6eScdBOg=' 'sha256-fuaVNgzE1J+qfBMYfyxGCyAClpHCJXCbW3ZBY6a/fp0='; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; frame-src 'self' about:; connect-src https://api.github.com/repos/ https://api.github.com/user/repos; media-src blob:; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-3XMff1kU3C3E72JWzuv6q7ed+Xtuh8RFx2G29V/4/gY=' 'sha256-9iqCuvhIN+9jCMhbft8Ue7JV8KuPmK3BJFfFnpiytl4=' 'sha256-LU1FqSk1wseIzS35DcusUeSqpurw0gWoCri4JzbQiug=' 'sha256-NZRNbPgFPMFrAIWs/uuKFAk6xU+G/ZeoDXz6eScdBOg=' 'sha256-fuaVNgzE1J+qfBMYfyxGCyAClpHCJXCbW3ZBY6a/fp0='; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; frame-src 'self' about:; connect-src https://api.github.com/repos/ https://api.github.com/user/repos; media-src blob:; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14446,7 +14446,6 @@ function agentRollup(records,now=Date.now(),opts={}){
  const latest=new Map(),events=[],cards=[],questions=[],moves=[],inbox=[],consumed=new Set(),sent=new Set(),requests=new Map();
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const r of files){
-  if(r.start)starts.set(r.run,r.at);
   for(const i of r.items){
    if(seen.has(i.id)&&!same(i,seen.get(i.id)))dupes.add(i.id);
    else seen.set(i.id,{...i});
@@ -14549,7 +14548,11 @@ function agentRollup(records,now=Date.now(),opts={}){
  const closed=new Set(),phase={working:'start',done:'done',partial:'error',error:'error'};
  const add=e=>{e.remote=true;e.seq=events.length+1;events.push(e)};
  for(const r of files){
-  const start=starts.get(r.run)||r.started||null;
+  // A retry can legitimately start after a missing-receipt alert in the
+  // same slot. Never infer a start for the earlier, unobserved attempt.
+  if(r.start){starts.set(r.run,r.at);closed.delete(r.run)}
+  const observed=starts.get(r.run);
+  const start=r.retryOf&&r.started&&(!observed||r.started>observed)?r.started:observed||r.started||null;
   const part=[];
   let skipped=0;
   for(const d of r.items){
