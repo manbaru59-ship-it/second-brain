@@ -25,19 +25,19 @@
 </svg>
 <h1>Second Brain</h1>
 <p id="status" role="status">本人専用のワークスペース</p>
-<a id="login" href="https://second-brain-notes-m8x4.manbaru59.chatgpt.site/" rel="noreferrer" target="_top"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></svg><span>ChatGPTでログイン</span></a>
+<a id="login" href="./independent.html" rel="noreferrer" target="_top"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"/></svg><span>独立版を開く</span></a>
 </main>
 <script>
 (()=>{
  'use strict';
  const home='https://manbaru59-ship-it.github.io/second-brain/',site='https://second-brain-notes-m8x4.manbaru59.chatgpt.site';
- if(self!==top||location.origin+location.pathname!==home)return;
+ if(self!==top||![home,home+'index.html'].includes(location.origin+location.pathname))return;
  const link=document.getElementById('login'),status=document.getElementById('status');
- link.href=site+'/pages/login';
  const match=/^#desk-([0-9a-f-]{36})$/.exec(location.hash);
  const source=window.opener;
  if(location.hash||location.search)history.replaceState(null,'',location.pathname);
- if(!match||!source)return;
+ if(!match||!source){location.replace('./independent.html');return}
+ link.href=site+'/pages/login';
  const pipe=new MessageChannel(),chan=pipe.port1;
  let view=null,wait=0,clock=0,ended=false,mounted=false;
  function end(){
