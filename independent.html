@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-u+cdJJdsHQKKedTmm66XSi3o62Cl4JFJBb4b16NOHuI=' 'sha256-9iqCuvhIN+9jCMhbft8Ue7JV8KuPmK3BJFfFnpiytl4=' 'sha256-LU1FqSk1wseIzS35DcusUeSqpurw0gWoCri4JzbQiug=' 'sha256-NZRNbPgFPMFrAIWs/uuKFAk6xU+G/ZeoDXz6eScdBOg=' 'sha256-fuaVNgzE1J+qfBMYfyxGCyAClpHCJXCbW3ZBY6a/fp0='; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; frame-src 'self' about:; connect-src https://api.github.com/repos/ https://api.github.com/user/repos; media-src blob:; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'wasm-unsafe-eval' 'sha256-PjNIcjkfHuylDaclQye5LMcGiI7ORRkpEpSLhqrvSpE=' 'sha256-9iqCuvhIN+9jCMhbft8Ue7JV8KuPmK3BJFfFnpiytl4=' 'sha256-LU1FqSk1wseIzS35DcusUeSqpurw0gWoCri4JzbQiug=' 'sha256-NZRNbPgFPMFrAIWs/uuKFAk6xU+G/ZeoDXz6eScdBOg=' 'sha256-fuaVNgzE1J+qfBMYfyxGCyAClpHCJXCbW3ZBY6a/fp0='; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; frame-src 'self' about:; connect-src https://api.github.com/repos/ https://api.github.com/user/repos; media-src blob:; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14296,7 +14296,8 @@ function agentTime(s,clock){
 }
 function agentFileInfo(path){
  const m=agentFile.exec(path);if(!m||!agentDate(m[1])||![...agentRoles,...agentExtra].includes(m[2]))return null;
- return {day:m[1],role:m[2],slot:m[1]+'T'+m[3]+':'+m[4]+':00+09:00',start:m[5]==='-start',run:m[1]+'/'+m[2]+'-'+m[3]+m[4]};
+ return {day:m[1],role:m[2],slot:m[1]+'T'+m[3]+':'+m[4]+':00+09:00',start:m[5]==='-start',
+   piece:/^-[0-9]/.test(m[5]||''),run:m[1]+'/'+m[2]+'-'+m[3]+m[4]};
 }
 function agentPlain(s,max,optional=false){
  if(optional&&(s==null||s===''))return '';
@@ -14545,7 +14546,7 @@ function agentRollup(records,now=Date.now(),opts={}){
  }
  let waiting=0;
  for(const d of seen.values())if((d.kind==='source'||d.kind==='memo'&&d.confirmed)&&!consumed.has(d.id))waiting++;
- const phase={working:'start',done:'done',partial:'error',error:'error'};
+ const closed=new Set(),phase={working:'start',done:'done',partial:'error',error:'error'};
  const add=e=>{e.remote=true;e.seq=events.length+1;events.push(e)};
  for(const r of files){
   const start=starts.get(r.run)||r.started||null;
@@ -14558,10 +14559,19 @@ function agentRollup(records,now=Date.now(),opts={}){
   }
   const state=skipped&&r.state==='done'?'partial':r.state;
   const reason=[r.note,skipped+r.invalid?(skipped+r.invalid)+'件を照合できませんでした':''].filter(Boolean).join(' ／ ');
-  const receipt={run:r.run,role:r.role,at:r.at,task:r.task,path:r.path,step:reason||r.task,state,inherited:r.inherited,
-   start,end:r.start?null:r.at,failed:['error','partial'].includes(state),retryOf:r.retryOf||'',count:part.length};
-  add({...receipt,type:phase[state],detail:reason,retryOf:r.retryOf||''});
-  if(agentRoles.includes(r.role)&&!r.inherited)latest.set(r.role,receipt);
+  // The sender commits numbered files before the final receipt. A saved
+  // batch can be read immediately, but it does not end a shift. A late
+  // fragment cannot turn an already-closed shift back into work in progress.
+  const piece=r.piece&&!r.inherited&&!r.retryOf;
+  const progress=piece&&state==='done';
+  const receipt={run:r.run,role:r.role,at:r.at,task:r.task,path:r.path,
+   step:progress?'途中保存　'+(reason||r.task):reason||r.task,state:progress?'working':state,inherited:r.inherited,
+   start,end:r.start||progress?null:r.at,failed:['error','partial'].includes(state),retryOf:r.retryOf||'',count:part.length};
+  add({...receipt,type:progress?'save':phase[state],detail:reason,retryOf:r.retryOf||''});
+  if(agentRoles.includes(r.role)&&!r.inherited&&!(piece&&closed.has(r.run))){
+   latest.set(r.role,receipt);
+   if(!piece&&!r.start)closed.add(r.run);
+  }
   for(const d of part){
    const e={run:r.run,role:r.role,at:d.at,path:r.path,step:d.title,detail:d.text,task:r.task,card:d,inherited:r.inherited,
     type:({submit:'handoff',review:'verdict',answer:'verdict',recheck:'verdict',source:'read',memo:'read',draft:'edit',study:'analysis',idea:'analysis',question:'edit'})[d.kind]};
